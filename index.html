@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>โปรแกรมคำนวณตารางผ่อนชำระเงินกู้</title>
+<style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: auto; padding: 20px; }
+    label { display: block; margin-top: 8px; }
+    input { padding: 5px; width: 200px; }
+    button { margin-top: 10px; padding: 8px 15px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: right; }
+    th { background: #f0f0f0; }
+    td.left { text-align: left; }
+    .backlink { margin-top: 15px; }
+    .backlink a { text-decoration: none; color: blue; }
+</style>
+</head>
+<body>
+<h2>โปรแกรมคำนวณตารางผ่อนชำระเงินกู้</h2>
+
+<div id="form-section">
+    <label>ยอดเงินกู้ (บาท):
+        <input type="number" id="principal" value="20000">
+    </label>
+    <label>อัตราดอกเบี้ยต่อปี (%):
+        <input type="number" id="annual_rate" value="10">
+    </label>
+    <label>ระยะเวลา (ปี):
+        <input type="number" id="years" value="2">
+    </label>
+    <br>
+    <button onclick="calculate()">คำนวณตารางผ่อนชำระ</button>
+</div>
+
+<div id="result"></div>
+
+<script>
+function format2(num) {
+    return parseFloat(num).toFixed(2);
+}
+
+function calculate() {
+    let P = parseFloat(document.getElementById("principal").value);
+    let annual_rate = parseFloat(document.getElementById("annual_rate").value);
+    let years = parseInt(document.getElementById("years").value);
+
+    if (P <= 0 || annual_rate < 0 || years <= 0) {
+        alert("กรุณากรอกข้อมูลให้ถูกต้อง");
+        return;
+    }
+
+    let i = annual_rate / 100 / 12; // ดอกเบี้ยต่อเดือน
+    let n = years * 12; // จำนวนงวด
+    let M;
+
+    if (i === 0) {
+        M = P / n;
+    } else {
+        let pow = Math.pow(1 + i, n);
+        M = P * i * pow / (pow - 1);
+    }
+
+    let html = `
+    <h3>สรุปข้อมูลเงินกู้</h3>
+    <p>ยอดเงินกู้: ${format2(P)} บาท<br>
+       อัตราดอกเบี้ย: ${format2(annual_rate)} % ต่อปี<br>
+       ระยะเวลา: ${years} ปี (${n} เดือน)<br>
+       ยอดผ่อนชำระต่อเดือน (ประมาณ): ${format2(M)} บาท
+    </p>
+
+    <h3>ตารางผ่อนชำระ</h3>
+    <table>
+    <thead>
+        <tr>
+            <th>งวดที่</th>
+            <th>ยอดผ่อนงวด</th>
+            <th>ดอกเบี้ย</th>
+            <th>เงินต้น</th>
+            <th>ยอดคงเหลือ</th>
+        </tr>
+    </thead>
+    <tbody>
+    `;
+
+    let balance = P;
+    for (let month = 1; month <= n; month++) {
+        let interest = balance * i;
+        let principal_paid = M - interest;
+
+        if (month === n) { 
+            principal_paid = balance;
+            M = principal_paid + interest;
+            balance = 0;
+        } else {
+            balance -= principal_paid;
+        }
+
+        html += `
+        <tr>
+            <td class="left">${month}</td>
+            <td>${format2(M)}</td>
+            <td>${format2(interest)}</td>
+            <td>${format2(principal_paid)}</td>
+            <td>${format2(balance)}</td>
+        </tr>
+        `;
+    }
+
+    html += "</tbody></table>";
+
+    // ปุ่มกลับไปคำนวณใหม่
+    html += `
+    <div class="backlink">
+        <a href="#" onclick="resetForm()">กลับไปคำนวณใหม่</a>
+    </div>
+    `;
+
+    document.getElementById("result").innerHTML = html;
+    document.getElementById("form-section").style.display = "none"; // ซ่อนฟอร์ม
+}
+
+function resetForm() {
+    document.getElementById("result").innerHTML = "";
+    document.getElementById("form-section").style.display = "block";
+}
+</script>
+</body>
+</html>
